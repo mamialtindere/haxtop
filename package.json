@@ -1,0 +1,12 @@
+{
+  "name": "haxtop",
+  "version": "1.0.0",
+  "description": "Haxball tarzı mobil multiplayer oyun",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>HaxTop 🏆</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+
+  body {
+    background: #0a0a0f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    font-family: 'Exo 2', sans-serif;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  #lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 30px 20px;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .logo {
+    font-family: 'Russo One', sans-serif;
+    font-size: 48px;
+    background: linear-gradient(135deg, #ff4444, #ff8800, #ffdd00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    color: #888;
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .input-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .input-group label {
+    color: #aaa;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 14px 18px;
+    background: #1a1a2e;
+    border: 2px solid #333;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus { border-color: #ff6600; }
+
+  .btn-join {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #ff4444, #ff8800);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Russo One', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    margin-top: 10px;
+  }
+
+  .btn-join:active { transform: scale(0.97); opacity: 0.9; }
+
+  .status-box {
+    background: #1a1a2e;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 14px 20px;
+    width: 100%;
+    text-align: center;
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .status-box.connected { border-color: #00cc66; color: #00cc66; }
+  .status-box.waiting { border-color: #ff8800; color: #ff8800; }
+
+  #game-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100dvh;
+    background: #0a0a0f;
+  }
+
+  #scoreboard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+    padding: 8px 0 4px;
+    position: relative;
+  }
+
+  .team-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 24px;
+    min-width: 110px;
+  }
+
+  .team-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .team-label.red { color: #ff4444; }
+  .team-label.blue { color: #4488ff; }
+
+  .score-num {
+    font-family: 'Russo One', sans-serif;
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .score-num.red { color: #ff4444; }
+  .score-num.blue { color: #4488ff; }
+
+  .score-divider {
+    font-family: 'Russo One', sans-serif;
+    font-size: 28px;
+    color: #333;
+    padding: 0 8px;
+  }
+
+  #canvas-wrapper {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  canvas {
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 0 40px rgba(255,100,0,0.15);
+  }
+
+  #overlay-msg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Russo One', sans-serif;
+    font-size: 28px;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(255,200,0,0.8);
+    background: rgba(0,0,0,0.75);
+    padding: 14px 28px;
+    border-radius: 16px;
+    pointer-events: none;
+    display: none;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  #controls {
+    width: 100%;
+    max-width: 480px;
+    padding: 8px 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    user-select: none;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+  }
+
+  .dpad-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dpad-btn:active,
+  .dpad-btn.pressed {
+    background: rgba(255,120,0,0.35);
+    border-color: #ff8800;
+  }
+
+  .dpad-btn.empty { background: transparent; border: none; pointer-events: none; }
+
+  .team-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .team-badge-dot {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .team-badge-dot.red { background: rgba(255,68,68,0.2); border-color: #ff4444; }
+  .team-badge-dot.blue { background: rgba(68,136,255,0.2); border-color: #4488ff; }
+
+  .team-badge-name {
+    font-size: 11px;
+    color: #888;
+    max-width: 70px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div id="lobby">
+  <div class="logo">HAXTOP</div>
+  <div class="subtitle">2v2 Gerçek Zamanlı</div>
+
+  <div class="input-group">
+    <label>Kullanıcı Adın</label>
+    <input type="text" id="nameInput" placeholder="Adını gir..." maxlength="20" value="">
+  </div>
+
+  <button class="btn-join" id="joinBtn" onclick="joinGame()">OYUNA GİR ⚡</button>
+
+  <div class="status-box" id="statusBox">Sunucuya bağlanmak için butona tıkla</div>
+</div>
+
+<!-- GAME -->
+<div id="game-container">
+  <div id="scoreboard">
+    <div class="team-score">
+      <div class="team-label red">KIRMIZI</div>
+      <div class="score-num red" id="scoreRed">0</div>
+    </div>
+    <div class="score-divider">:</div>
+    <div class="team-score">
+      <div class="score-num blue" id="scoreBlue">0</div>
+      <div class="team-label blue">MAVİ</div>
+    </div>
+  </div>
+
+  <div id="canvas-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="overlay-msg"></div>
+  </div>
+
+  <div id="controls">
+    <div class="dpad" id="dpad">
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" id="btn-up" data-dir="up">▲</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" id="btn-left" data-dir="left">◀</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" id="btn-right" data-dir="right">▶</div>
+      <div class="dpad-btn empty"></div>
+      <div class="dpad-btn" id="btn-down" data-dir="down">▼</div>
+      <div class="dpad-btn empty"></div>
+    </div>
+
+    <div class="team-badge" id="myTeamBadge">
+      <div class="team-badge-dot" id="myDot">⚽</div>
+      <div class="team-badge-name" id="myTeamName">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELD = { width: 800, height: 500 };
+const GOAL = { width: 15, height: 150 };
+
+let ws = null;
+let myId = null;
+let myTeam = null;
+let gameState = null;
+let input = { up: false, down: false, left: false, right: false };
+let canvas, ctx;
+let scale = 1;
+
+function joinGame() {
+  const name = document.getElementById('nameInput').value.trim() || 'Oyuncu';
+  const statusBox = document.getElementById('statusBox');
+  statusBox.textContent = 'Bağlanıyor...';
+  statusBox.className = 'status-box';
+
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+  const wsUrl = `${protocol}://${location.host}`;
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'name', name }));
+    statusBox.textContent = '✅ Bağlandı! Bekleniyor...';
+    statusBox.className = 'status-box connected';
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleMessage(msg);
+  };
+
+  ws.onclose = () => {
+    statusBox.textContent = '❌ Bağlantı kesildi. Sayfayı yenile.';
+    statusBox.className = 'status-box';
+  };
+
+  ws.onerror = () => {
+    statusBox.textContent = '⚠️ Bağlantı hatası!';
+  };
+}
+
+function handleMessage(msg) {
+  if (msg.type === 'init') {
+    myId = msg.id;
+    myTeam = msg.team;
+    gameState = msg.gameState;
+    showGame();
+  } else if (msg.type === 'state') {
+    gameState = msg.gameState;
+    updateScoreboard();
+  } else if (msg.type === 'goal') {
+    showOverlay(msg.scorer === 'red' ? '🔴 KIRMIZI GOL ATTI!' : '🔵 MAVİ GOL ATTI!');
+    updateScoreboard(msg.scores);
+  } else if (msg.type === 'reset') {
+    gameState = msg.gameState;
+    hideOverlay();
+  } else if (msg.type === 'gameStart') {
+    showOverlay('BAŞLIYOR!', 1200);
+  } else if (msg.type === 'playerJoined') {
+    const statusBox = document.getElementById('statusBox');
+    if (statusBox) statusBox.textContent = `✅ ${msg.playerCount} oyuncu bağlı`;
+    if (msg.playerCount < 2) showOverlay('Arkadaşını bekliyor...');
+  } else if (msg.type === 'playerLeft') {
+    if (msg.playerCount < 2) showOverlay('Rakip bağlantısı kesildi...');
+  }
+}
+
+function showGame() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game-container').style.display = 'flex';
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  setupCanvas();
+  setupControls();
+  setupKeyboard();
+  updateTeamBadge();
+  requestAnimationFrame(gameLoop);
+  setInterval(sendInput, 1000 / 60);
+}
+
+function setupCanvas() {
+  const wrapper = document.getElementById('canvas-wrapper');
+  const ww = wrapper.clientWidth;
+  const wh = wrapper.clientHeight;
+  const scaleX = ww / FIELD.width;
+  const scaleY = wh / FIELD.height;
+  scale = Math.min(scaleX, scaleY) * 0.97;
+  canvas.width = FIELD.width * scale;
+  canvas.height = FIELD.height * scale;
+}
+
+function updateTeamBadge() {
+  const dot = document.getElementById('myDot');
+  const nameEl = document.getElementById('myTeamName');
+  const badge = document.getElementById('myTeamBadge');
+  dot.className = `team-badge-dot ${myTeam}`;
+  dot.textContent = myTeam === 'red' ? '🔴' : '🔵';
+  nameEl.textContent = myTeam === 'red' ? 'KIRMIZI TAKIM' : 'MAVİ TAKIM';
+}
+
+function updateScoreboard(scores) {
+  const s = scores || (gameState && gameState.scores);
+  if (!s) return;
+  document.getElementById('scoreRed').textContent = s.red;
+  document.getElementById('scoreBlue').textContent = s.blue;
+}
+
+let overlayTimeout = null;
+function showOverlay(text, duration) {
+  const el = document.getElementById('overlay-msg');
+  el.textContent = text;
+  el.style.display = 'block';
+  if (overlayTimeout) clearTimeout(overlayTimeout);
+  if (duration) {
+    overlayTimeout = setTimeout(() => { el.style.display = 'none'; }, duration);
+  }
+}
+function hideOverlay() {
+  document.getElementById('overlay-msg').style.display = 'none';
+}
+
+function sendInput() {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'input', input }));
+  }
+}
+
+function gameLoop() {
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+function draw() {
+  if (!ctx) return;
+  const s = scale;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Field background
+  ctx.fillStyle = '#1a4a1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Field lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1.5;
+  // Border
+  ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+  // Center line
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 0);
+  ctx.lineTo(canvas.width / 2, canvas.height);
+  ctx.stroke();
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(canvas.width / 2, canvas.height / 2, 60 * s, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (!gameState) return;
+
+  const goalTop = (FIELD.height / 2 - GOAL.height / 2) * s;
+  const goalH = GOAL.height * s;
+  const goalW = GOAL.width * s;
+
+  // Goals
+  ctx.fillStyle = 'rgba(255,68,68,0.25)';
+  ctx.fillRect(0, goalTop, goalW, goalH);
+  ctx.strokeStyle = '#ff4444';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, goalTop, goalW, goalH);
+
+  ctx.fillStyle = 'rgba(68,136,255,0.25)';
+  ctx.fillRect(canvas.width - goalW, goalTop, goalW, goalH);
+  ctx.strokeStyle = '#4488ff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(canvas.width - goalW, goalTop, goalW, goalH);
+
+  // Players
+  const players = Object.values(gameState.players);
+  players.forEach((p) => {
+    const px = p.x * s;
+    const py = p.y * s;
+    const r = 20 * s;
+    const isMe = p.id === myId;
+
+    // Shadow
+    ctx.beginPath();
+    ctx.arc(px + 2, py + 2, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fill();
+
+    // Body
+    const grad = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
+    if (p.team === 'red') {
+      grad.addColorStop(0, '#ff8888');
+      grad.addColorStop(1, '#cc0000');
+    } else {
+      grad.addColorStop(0, '#8888ff');
+      grad.addColorStop(1, '#0033cc');
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // My player highlight
+    if (isMe) {
+      ctx.beginPath();
+      ctx.arc(px, py, r + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffdd00';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Name
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${11 * s}px 'Exo 2', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const displayName = p.name ? p.name.slice(0, 8) : `P${p.id}`;
+    ctx.fillText(displayName, px, py);
+  });
+
+  // Ball
+  const ball = gameState.ball;
+  const bx = ball.x * s;
+  const by = ball.y * s;
+  const br = ball.radius * s;
+
+  ctx.beginPath();
+  ctx.arc(bx + 2, by + 2, br, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fill();
+
+  const bGrad = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
+  bGrad.addColorStop(0, '#ffffff');
+  bGrad.addColorStop(0.4, '#dddddd');
+  bGrad.addColorStop(1, '#888888');
+  ctx.beginPath();
+  ctx.arc(bx, by, br, 0, Math.PI * 2);
+  ctx.fillStyle = bGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+// Touch controls
+function setupControls() {
+  const btns = document.querySelectorAll('.dpad-btn[data-dir]');
+  btns.forEach(btn => {
+    const dir = btn.dataset.dir;
+
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      input[dir] = true;
+      btn.classList.add('pressed');
+    }, { passive: false });
+
+    btn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      input[dir] = false;
+      btn.classList.remove('pressed');
+    }, { passive: false });
+
+    btn.addEventListener('touchcancel', (e) => {
+      input[dir] = false;
+      btn.classList.remove('pressed');
+    });
+  });
+}
+
+// Keyboard support
+function setupKeyboard() {
+  const keyMap = {
+    'ArrowUp': 'up', 'ArrowDown': 'down', 'ArrowLeft': 'left', 'ArrowRight': 'right',
+    'w': 'up', 's': 'down', 'a': 'left', 'd': 'right',
+    'W': 'up', 'S': 'down', 'A': 'left', 'D': 'right',
+  };
+  document.addEventListener('keydown', (e) => {
+    if (keyMap[e.key]) { input[keyMap[e.key]] = true; e.preventDefault(); }
+  });
+  document.addEventListener('keyup', (e) => {
+    if (keyMap[e.key]) { input[keyMap[e.key]] = false; }
+  });
+}
+
+// Resize
+window.addEventListener('resize', () => {
+  if (canvas) setupCanvas();
+});
+</script>
+</body>
+</html>
